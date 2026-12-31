@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Для тебя</title>
+<meta name="claude:search" content="Анимированная новогодняя открытка для любимого человека: роза из пикселей, ёлка из слов «я тебя люблю» на разных языках и печатающийся код. Animated New Year love greeting with a rose and a word-art Christmas tree.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#000}
+*{margin:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:#000;color:#eee;font-family:'JetBrains Mono',ui-monospace,monospace;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+h1{font-size:clamp(15px,5vw,24px);font-weight:400;height:52px;line-height:52px;white-space:pre;text-shadow:0 0 12px #ffd9a0}
+h1::after{content:'|';animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+canvas{flex:1;min-height:0;width:100%;max-width:520px}
+.win{width:calc(100% - 24px);max-width:440px;margin:6px 0 10px;background:#0f1216;border:1px solid #222830;border-radius:12px;font-size:12px;line-height:18px;overflow:hidden}
+.bar{padding:5px 12px;color:#667080;border-bottom:1px solid #1c2128}
+.bar i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#ff5f56}
+.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#27c93f;margin-right:14px}
+pre{padding:5px 0;height:136px;font:inherit}
+pre div{padding:0 8px;border-left:2px solid transparent}
+pre div.on{border-color:#5fe3a1;background:#161c22}
+pre b{display:inline-block;width:22px;color:#465060;font-weight:400}
+.k{color:#ff7b9c}.s{color:#f5c56b}.f{color:#6fe0c0}
+</style>
+</head>
+<body>
+<h1 id="h"></h1>
+<canvas id="c"></canvas>
+<div class="win"><div class="bar"><i></i><i></i><i></i>wish.ts</div><pre id="pre"></pre></div>
+<script>
+(()=>{
+const cv=document.getElementById('c'),g=cv.getContext('2d'),h=document.getElementById('h'),pre=document.getElementById('pre');
+const WORDS="я тебя люблю te amo ich liebe dich я тебе кохаю seni seviyorum ti amo je t’aime i love you kocham cię men seni sevaman eu te amo ";
+const CODE=[
+[['const ','k'],['words = '],['"я тебя люблю"','s']],
+[['const ','k'],['rose = '],['fill','f'],['(words)']],
+[['const ','k'],['fir = '],['grow','f'],['(rose)']],
+[['for ','k'],['('],['const ','k'],['branch '],['of ','k'],['fir) {']],
+[['  branch.'],['shine','f'],['()']],
+[['}']],
+[['wish','f'],['('],['"с Новым годом ❤"','s'],[')']]];
+const T=[.5,2.1,5.6,9.6,10.6,11.2,11.8];
+const clamp=v=>Math.max(0,Math.min(1,v));
+let W,cw,ch,top,H,CH,cx,rx,ry,cell,rose,parts,glyphs,n,tree,tg,flower,fs,t0,raf,last;
+
+function layer(w,hh){const c=document.createElement('canvas'),d=Math.min(2,devicePixelRatio||1);c.width=w*d;c.height=hh*d;const x=c.getContext('2d');x.scale(d,d);return[c,x]}
+function half(y){const u=(y-top)/CH;return u>1?W*.085:W/2*(.1+.9*u)*(.74+.26*((u*3.999)%1))}
+function inRose(x,y){const i=Math.round((x-rx)/cell),j=Math.round((y-ry)/cell);for(const a of[-3,0,3])for(const b of[-3,0,3])if(rose.has((i+a)+','+(j+b)))return true;return false}
+
+function makeRose(R){
+  const m=new Map(),A=1,c=Math.cos(A),s=Math.sin(A),P=Math.PI;
+  for(let th=-2*P;th<15*P;th+=.018){
+    const phi=P/2*Math.exp(-th/(8*P)),md=((3.6*th)%(2*P)+2*P)%(2*P),X=1-.5*(1.25*(1-md/P)**2-.25)**2,sp=Math.sin(phi),cp=Math.cos(phi),st=Math.sin(th),ct=Math.cos(th);
+    for(let x=0;x<=1;x+=.012){
+      const y=1.95653*x*x*(1.27689*x-1)**2*sp,r=X*(x*sp+y*cp),z=X*(x*cp-y*sp),d=r*ct;
+      const sx=r*st,sy=-(z*c+d*s)-.1,depth=z*s-d*c,i=Math.round(sx*R/cell),j=Math.round(sy*R/cell),k=i+','+j,o=m.get(k);
+      if(!o||depth>o.depth){
+        const L=Math.max(12,Math.min(86,16+28*x*x+22*(X-.7)+10*depth-7*(sx+sy)+(x>.9?24:0)));
+        m.set(k,{depth,i,j,col:`hsl(${x>.9?342:348} 82% ${L|0}%)`});
+      }
+    }
+  }
+  return m;
+}
+const dot=(c,p,x,y)=>{c.fillStyle=p.col;c.fillRect(x,y,cell*.9,cell*.9)};
+
+function init(){
+  cancelAnimationFrame(raf);
+  if(cv.clientWidth<50||cv.clientHeight<100){raf=requestAnimationFrame(init);return}
+  const d=Math.min(2,devicePixelRatio||1);
+  cw=cv.clientWidth;ch=cv.clientHeight;cv.width=cw*d;cv.height=ch*d;g.setTransform(d,0,0,d,0,0);
+  W=Math.min(cw*.95,(ch-24)/1.15);H=Math.min(ch-24,W*1.3);CH=H*.87;top=(ch-H)/2+10;cx=cw/2;
+  const R=W*.25;cell=Math.max(2.2,R/32);rx=cx;ry=top+CH*.65;
+  rose=makeRose(R);
+  const S=R*2.6;let fx;[flower,fx]=layer(S,S);
+  parts=[];
+  for(const p of rose.values()){
+    dot(fx,p,S/2+p.i*cell,S/2+p.j*cell);
+    parts.push({col:p.col,x:rx+p.i*cell,y:ry+p.j*cell,ax:Math.random()*cw,ay:Math.random()*ch,d:2.3+Math.random()*1.4});
+  }
+  fs=Math.max(8,W/36);[tree,tg]=layer(cw,ch);
+  glyphs=[];let q=0;
+  for(let y=top+fs;y<top+H;y+=fs*1.12){
+    const w=half(y);
+    for(let x=cx-w;x<=cx+w;x+=fs*.62){
+      const ch_=WORDS[q++%WORDS.length];
+      if(ch_===' '||inRose(x,y))continue;
+      glyphs.push({c:ch_,x,y,col:`hsl(${y>top+CH?80:135+Math.random()*30} 60% ${28+Math.random()*44}%)`,d:5.9+(top+H-y)/H*3.2+Math.random()*.5});
+    }
+  }
+  glyphs.sort((a,b)=>a.d-b.d);n=0;last='';
+  t0=performance.now();raf=requestAnimationFrame(frame);
+}
+
+function text(t){
+  const a='для тебя',b='с Новым годом, любимая';
+  const s=t<12?a.slice(0,Math.max(0,(t-.3)*8|0)):t<13?a.slice(0,Math.max(0,a.length-((t-12)*10|0))):b.slice(0,(t-13)*11|0);
+  if(h.textContent!==s)h.textContent=s;
+  let out='',cur=-1;T.forEach((v,i)=>{if(t>=v)cur=i});
+  for(let i=0;i<=cur;i++){
+    let k=(t-T[i])*30|0,line='';
+    for(const[s_,c]of CODE[i]){const p=s_.slice(0,Math.max(0,k));k-=s_.length;line+=c?`<span class="${c}">${p}</span>`:p}
+    out+=`<div${i===cur?' class="on"':''}><b>${i+1}</b>${line}</div>`;
+  }
+  if(out!==last)pre.innerHTML=last=out;
+}
+
+function circle(x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+
+function frame(now){
+  const t=(now-t0)/1000;text(t);g.clearRect(0,0,cw,ch);
+  g.textAlign='center';
+  if(t>1&&t<3.4){
+    g.globalAlpha=clamp(t-1)*clamp(3.4-t);g.fillStyle='#8dffc4';g.font=`${W*.075}px 'JetBrains Mono',monospace`;g.fillText('я тебя люблю',cx,ry);g.globalAlpha=1;
+  }
+  if(t>4){
+    const gl=g.createRadialGradient(rx,ry,0,rx,ry,W*.45);
+    gl.addColorStop(0,`rgba(255,40,90,${.28*clamp((t-4)/2)})`);gl.addColorStop(1,'rgba(255,40,90,0)');
+    g.fillStyle=gl;g.fillRect(0,0,cw,ch);
+  }
+  tg.font=`${fs}px 'JetBrains Mono',monospace`;tg.textAlign='center';
+  while(n<glyphs.length&&glyphs[n].d<t){const p=glyphs[n++];tg.fillStyle=p.col;tg.fillText(p.c,p.x,p.y)}
+  g.drawImage(tree,0,0,cw,ch);
+  g.font=tg.font;g.fillStyle='#d6ffe9';
+  if(n)for(let i=0;i<22;i++){const p=glyphs[(i*97+(t*6|0)*131)%n];g.fillText(p.c,p.x,p.y)}
+  if(t<5.3){
+    for(const p of parts){const k=clamp((t-p.d)/1.5);if(!k)continue;const e=1-(1-k)**3;dot(g,p,p.ax+(p.x-p.ax)*e,p.ay+(p.y-p.ay)*e)}
+  }else{
+    const S=W*.25*2.6*(1+.018*Math.sin((t-5.3)*2.4));
+    g.drawImage(flower,rx-S/2,ry-S/2,S,S);
+  }
+  const COL=['#ffd166','#ff6b8a','#7fd8ff','#fff'];
+  for(let k=1;k<5;k++){
+    if(t<9.8+(4-k)*.35)continue;
+    const y=top+CH*(k/4-.05),w=half(y)*.94;
+    for(let i=0,x=-w;x<=w;x+=18,i++){
+      const yy=y+Math.cos(x/w*1.5)*8-5,xx=cx+x;
+      if(inRose(xx,yy))continue;
+      const a=.6+.4*Math.sin(t*4+i*2+k);g.fillStyle=COL[(i+k)%4];
+      g.globalAlpha=a*.25;circle(xx,yy,6);g.globalAlpha=a;circle(xx,yy,2.4);
+    }
+  }
+  g.globalAlpha=1;
+  if(t>11){
+    g.globalAlpha=clamp(t-11);g.fillStyle='#ffe28a';g.shadowColor='#ffc93c';g.shadowBlur=18;g.font=`${W*.1}px serif`;
+    g.fillText('★',cx,top+W*.035);g.shadowBlur=0;
+  }
+  if(t>10){
+    g.fillStyle='#fff';
+    for(let i=0;i<55;i++){g.globalAlpha=clamp((t-10)/2)*(.3+(i%5)*.12);circle((i*53.7+Math.sin(t+i)*9+999)%cw,(i*91.3+t*(18+i%5*8))%ch,.8+i%3*.6)}
+  }
+  g.globalAlpha=1;
+  raf=requestAnimationFrame(frame);
+}
+cv.onclick=init;
+addEventListener('resize',()=>{if(cv.clientWidth!==cw)init()});
+Promise.race([document.fonts.load("12px 'JetBrains Mono'","я a ę"),new Promise(r=>setTimeout(r,1500))]).catch(()=>{}).then(init);
+})();
+</script>
+</body>
+</html>
